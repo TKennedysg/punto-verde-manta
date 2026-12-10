@@ -247,6 +247,15 @@ export default function Home() {
                 <button className="btn grande" onClick={empezarReporte}>📸 Reportar un punto</button>
               </div>
 
+              <div className="panel qr">
+                <img src="/qr.png" alt="QR de Punto Verde Manta" />
+                <div>
+                  <h2>Escanea y reporta</h2>
+                  <p className="muted">Abre Punto Verde desde tu celular y marca un punto de tu barrio.</p>
+                  <small className="muted">punto-verde-manta.vercel.app</small>
+                </div>
+              </div>
+
               <div className="panel">
                 <h2>🏆 Barrios más limpios</h2>
                 {ranking.length === 0 ? (

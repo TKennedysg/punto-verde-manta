@@ -16,6 +16,10 @@ Nació en Manta, Ecuador (más de 90 puntos críticos de basura), pero cualquier
 - **Storage**: bucket público `fotos` para el antes y el después.
 - **Realtime**: el mapa y los contadores se actualizan en vivo.
 
+## Código del backend
+- `supabase/migrations/0001_punto_verde.sql`: tablas, políticas RLS, Realtime y bucket de fotos.
+- `supabase/seed.sql`: puntos de ejemplo para la demo (fotos ilustrativas marcadas "Foto de ejemplo").
+
 ## Stack
 Next.js + Supabase + Leaflet/OpenStreetMap, desplegado en Vercel.
 

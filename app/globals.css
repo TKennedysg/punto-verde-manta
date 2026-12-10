@@ -87,3 +87,7 @@ button, input, textarea, select { font: inherit; }
 .ok { background: var(--verde-claro); color: var(--verde-osc); padding: 8px 10px; border-radius: 10px; font-size: .9rem; }
 .muted { color: var(--gris); font-size: .9rem; }
 .footer { text-align: center; color: var(--gris); font-size: .85rem; padding: 20px; }
+
+.qr { display: flex; gap: 14px; align-items: center; }
+.qr img { width: 120px; height: 120px; border-radius: 10px; flex-shrink: 0; }
+.qr h2 { margin-bottom: 4px; }
