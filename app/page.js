@@ -76,7 +76,7 @@ export default function Home() {
   const [filtro, setFiltro] = useState("todos");
   const [toasts, setToasts] = useState([]);
   const [fiesta, setFiesta] = useState(false);
-  const [verComo, setVerComo] = useState(true);
+  const [verComo, setVerComo] = useState(false);
   const [orden, setOrden] = useState("recientes");
 
   const mapDiv = useRef(null);
@@ -278,8 +278,7 @@ export default function Home() {
       <header className="header">
         <div className="header-top">
           <div>
-            <h1 className="logo">🌿 Punto Verde <span>Manta</span></h1>
-            <p className="lema">Adopta un punto, limpia Manta. Reporta · Adopta · Limpia.</p>
+            <div className="logo">🌿 Punto Verde <span>Manta</span></div>
           </div>
           <div className="user">
             {user ? (
@@ -292,6 +291,29 @@ export default function Home() {
             )}
           </div>
         </div>
+
+        <section className="hero">
+          <div className="hero-txt">
+            <span className="hero-badge">♻️ Hecho en Manta, Ecuador · para cualquier ciudad</span>
+            <h1>Adopta un punto.<br />Limpia tu ciudad.</h1>
+            <p>
+              Manta tiene más de 90 puntos críticos de basura. Las apps de reportes sirven para quejarse;
+              <b> Punto Verde sirve para limpiarlos</b>: un vecino lo reporta, otro lo adopta, y cuando se limpia
+              el mapa se pinta de verde en vivo.
+            </p>
+            <div className="hero-ctas">
+              <button className="btn hero-btn" onClick={empezarReporte}>📸 Reportar un punto</button>
+              <button className="btn hero-btn sec" onClick={() => document.getElementById("mapa")?.scrollIntoView({ behavior: "smooth" })}>🗺️ Ver el mapa en vivo</button>
+            </div>
+          </div>
+          <div className="hero-pasos">
+            <div className="hero-paso"><span>📸</span><div><b>1. Reporta</b><small>Foto + ubicación en 10 segundos</small></div></div>
+            <div className="hero-paso"><span>🤝</span><div><b>2. Adopta</b><small>Un vecino se compromete a limpiarlo</small></div></div>
+            <div className="hero-paso"><span>🧹</span><div><b>3. Minga</b><small>Si es grande, lo limpian entre varios</small></div></div>
+            <div className="hero-paso"><span>🌱</span><div><b>4. Verde</b><small>Foto del después y el punto se vuelve verde</small></div></div>
+          </div>
+        </section>
+
         <div className="stats">
           <div className="stat"><b>{stats.total}</b><small>puntos reportados</small></div>
           <div className="stat"><b>{stats.adoptados}</b><small>adoptados</small></div>
@@ -330,7 +352,7 @@ export default function Home() {
               {nuevaUbic ? "📍 Ubicación marcada" : "Toca el mapa o usa tu GPS para ubicar el punto"}
             </div>
           )}
-          <div ref={mapDiv} className="mapa" />
+          <div ref={mapDiv} id="mapa" className="mapa" />
           <div className="leyenda">
             <span><i className="dot" style={{ background: COLORES.rojo }} />Sin atender</span>
             <span><i className="dot" style={{ background: COLORES.amarillo }} />Adoptado</span>
