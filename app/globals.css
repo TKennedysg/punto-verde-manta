@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 :root {
   --verde: #16a34a;
   --verde-osc: #0f5132;
@@ -198,3 +199,93 @@ button, input, textarea, select { font: inherit; }
 .hero-paso b { display: block; }
 .hero-paso small { opacity: .9; font-size: .82rem; }
 .stats, .progreso { max-width: 1300px; margin-left: auto; margin-right: auto; }
+
+
+/* ================= Pulido visual ================= */
+body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(1200px 500px at 100% 0%, #dcfce7 0%, transparent 60%),
+    radial-gradient(900px 400px at 0% 30%, #ecfeff 0%, transparent 55%),
+    #f7faf8;
+  -webkit-font-smoothing: antialiased;
+}
+
+.header {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(600px 300px at 85% 10%, rgba(134,239,172,.35), transparent 60%),
+    radial-gradient(500px 260px at 10% 90%, rgba(45,212,191,.30), transparent 60%),
+    linear-gradient(135deg, #052e16 0%, #14532d 45%, #15803d 100%);
+  padding-bottom: 54px;
+}
+.header::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 40px;
+  background: #f7faf8; clip-path: ellipse(75% 100% at 50% 100%);
+}
+.header::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .12;
+  background-image: radial-gradient(rgba(255,255,255,.9) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.header > * { position: relative; z-index: 1; }
+.logo { font-size: 1.35rem; letter-spacing: -.01em; }
+.hero h1 {
+  background: linear-gradient(90deg, #ffffff 0%, #bbf7d0 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero-paso { backdrop-filter: blur(8px); transition: transform .2s ease, background .2s ease; }
+.hero-paso:hover { transform: translateY(-3px); background: rgba(255,255,255,.2); }
+.hero-btn { box-shadow: 0 10px 25px rgba(0,0,0,.25); transition: transform .15s ease, box-shadow .15s ease; }
+.hero-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,0,0,.3); }
+
+.stat {
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18);
+  backdrop-filter: blur(8px); border-radius: 16px; padding: 14px 10px;
+}
+.stat b { font-size: 2rem; letter-spacing: -.02em; }
+.barra { height: 12px; background: rgba(255,255,255,.18); }
+.barra div { background: linear-gradient(90deg, #86efac, #4ade80, #a7f3d0); box-shadow: 0 0 14px rgba(134,239,172,.8); }
+
+.layout { margin-top: -18px; position: relative; z-index: 2; }
+
+.panel, .carrusel, .como {
+  border: 1px solid rgba(15, 81, 50, .08);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(15, 81, 50, .07);
+}
+.panel h2 { font-size: 1.05rem; letter-spacing: -.01em; }
+
+.mapa {
+  border: 0; border-radius: 22px;
+  box-shadow: 0 12px 40px rgba(15, 81, 50, .18), 0 0 0 4px white;
+}
+
+.btn { border-radius: 12px; transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
+.btn:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.05); }
+.btn:not(.sec):not(.ama):not(.wa):not(.link):not(.hero-btn) {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  box-shadow: 0 6px 16px rgba(22, 163, 74, .35);
+}
+.btn.grande { border-radius: 14px; padding: 15px; }
+.btn.sec { background: #f1f5f3; border: 1px solid #e3ebe6; }
+
+.lista li { border-radius: 12px; padding: 9px 8px; margin: 0 -8px; border-bottom: 0; transition: background .15s ease; }
+.lista li:hover { background: #f0fdf4; }
+.lista img { width: 50px; height: 50px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+
+.chip { box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+.filtro { transition: all .15s ease; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.filtro:hover { border-color: #86efac; }
+.filtro.activo { background: linear-gradient(135deg, #16a34a, #15803d); box-shadow: 0 4px 12px rgba(22,163,74,.3); }
+
+.opcion { border-radius: 12px; transition: all .15s ease; }
+.opcion:hover { border-color: #86efac; transform: translateY(-1px); }
+
+.qr img { box-shadow: 0 4px 14px rgba(0,0,0,.1); border: 6px solid white; }
+.carrusel-img { border-radius: 16px; box-shadow: 0 8px 22px rgba(0,0,0,.12); }
+.carrusel-txt h3 { font-size: 1.4rem; letter-spacing: -.01em; }
+
+.leaflet-tooltip { font-family: inherit; border-radius: 8px; }
+.toast { border-radius: 14px; backdrop-filter: blur(8px); background: rgba(17,24,39,.92); }
+.footer { padding: 28px 20px 36px; }
