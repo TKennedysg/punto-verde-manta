@@ -1,0 +1,29 @@
+# 🌿 Punto Verde Manta
+
+**Adopta un punto, limpia Manta.** Mapa en vivo donde cualquier vecino reporta un punto de basura con foto, otro lo adopta, lo limpia y sube la foto del después: el punto pasa de 🔴 a 🟡 a 🟢 en tiempo real.
+
+Nació en Manta, Ecuador (más de 90 puntos críticos de basura), pero cualquier ciudad puede usarlo.
+
+## Cómo funciona
+1. **Reporta**: foto + ubicación (GPS o tocando el mapa) + barrio + gravedad.
+2. **Confirma**: los vecinos tocan "Yo también lo vi" para priorizar.
+3. **Adopta**: un voluntario se compromete a limpiarlo (amarillo).
+4. **Limpia**: sube la foto del después y el punto se vuelve verde. Ranking de barrios más limpios.
+
+## Supabase
+- **Auth**: registro e inicio de sesión con correo.
+- **Database**: tablas `puntos` y `confirmaciones` con Row Level Security.
+- **Storage**: bucket público `fotos` para el antes y el después.
+- **Realtime**: el mapa y los contadores se actualizan en vivo.
+
+## Stack
+Next.js + Supabase + Leaflet/OpenStreetMap, desplegado en Vercel.
+
+## Correr localmente
+```bash
+cp .env.example .env.local   # pon tu URL y anon key de Supabase
+npm install
+npm run dev
+```
+
+Hecho en el Supabase Builder Day Manta 🇪🇨
