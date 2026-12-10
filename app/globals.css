@@ -135,3 +135,22 @@ button, input, textarea, select { font: inherit; }
 .fiesta span { position: absolute; top: -40px; font-size: 1.8rem; animation: cae 2.6s ease-in forwards; }
 @keyframes cae { to { transform: translateY(110vh) rotate(360deg); } }
 .fiesta-txt { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); background: var(--verde); color: white; padding: 16px 24px; border-radius: 16px; font-weight: 800; font-size: 1.2rem; box-shadow: 0 10px 30px rgba(0,0,0,.3); text-align: center; }
+
+/* ---- Ronda 3 ---- */
+.opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
+.opcion { border: 1px solid var(--borde); background: white; border-radius: 10px; padding: 8px 4px; cursor: pointer; font-size: .8rem; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.opcion span { font-size: 1.4rem; }
+.opcion.activo { border-color: var(--verde); background: var(--verde-claro); color: var(--verde-osc); font-weight: 700; }
+.aviso-dup { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 10px; padding: 10px; font-size: .88rem; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+.urgente { background: #fef2f2; color: #991b1b; border-radius: 8px; padding: 6px 10px; font-size: .85rem; font-weight: 600; }
+.mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-bottom: 10px; }
+.mini-stats div { background: var(--verde-claro); border-radius: 10px; padding: 8px; }
+.mini-stats b { display: block; font-size: 1.3rem; color: var(--verde-osc); }
+.mini-stats small { color: var(--verde-osc); font-size: .75rem; }
+.insignias { display: flex; flex-wrap: wrap; gap: 6px; }
+.insignia { font-size: .78rem; padding: 4px 9px; border-radius: 999px; background: #f3f4f6; color: #9ca3af; filter: grayscale(1); }
+.insignia.ok { background: #fef9c3; color: #713f12; filter: none; font-weight: 700; }
+.toggle { display: flex; background: #f3f4f6; border-radius: 999px; padding: 3px; }
+.toggle button { border: 0; background: none; padding: 5px 10px; border-radius: 999px; cursor: pointer; font-size: .8rem; }
+.toggle button.activo { background: white; box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 700; }
+.leyenda .filtro { padding: 4px 10px; }

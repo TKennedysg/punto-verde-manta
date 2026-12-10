@@ -13,6 +13,32 @@ const FILTROS = [
   { id: "amarillo", txt: "🟡 Adoptados" },
   { id: "verde", txt: "🟢 Limpios" },
 ];
+const TIPOS = [
+  { id: "plastico", ico: "🧴", txt: "Plástico" },
+  { id: "organico", ico: "🍌", txt: "Orgánico" },
+  { id: "escombros", ico: "🧱", txt: "Escombros" },
+  { id: "electronico", ico: "📺", txt: "Electrónicos" },
+  { id: "mixto", ico: "🗑️", txt: "Mixto" },
+];
+const TIPO_ICO = Object.fromEntries(TIPOS.map((t) => [t.id, t.ico]));
+const GRAVEDADES = [
+  { id: "baja", ico: "🛍️", txt: "Unas fundas" },
+  { id: "media", ico: "🗑️", txt: "Montón visible" },
+  { id: "alta", ico: "⚠️", txt: "Botadero" },
+];
+const PESO_GRAV = { baja: 1, media: 2, alta: 3 };
+
+function distanciaM(a, b) {
+  const R = 6371000, r = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * r, dLng = (b[1] - a[1]) * r;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+function diasDesde(f) { return Math.floor((Date.now() - new Date(f).getTime()) / 86400000); }
+function urgencia(p, nConf) {
+  return (PESO_GRAV[p.gravedad] || 2) * 10 + nConf * 5 + Math.min(diasDesde(p.created_at), 30);
+}
+
 const BARRIOS = [
   "Tarqui", "Los Esteros", "Manta Centro", "Barbasquillo", "Murciélago",
   "Jocay", "Altagracia", "San Mateo", "Santa Marianita", "Eloy Alfaro", "Otro",
@@ -49,6 +75,7 @@ export default function Home() {
   const [toasts, setToasts] = useState([]);
   const [fiesta, setFiesta] = useState(false);
   const [verComo, setVerComo] = useState(true);
+  const [orden, setOrden] = useState("recientes");
 
   const mapDiv = useRef(null);
   const mapRef = useRef(null);
@@ -139,7 +166,7 @@ export default function Home() {
     capaRef.current.clearLayers();
     visibles.forEach((p) => {
       const m = L.circleMarker([p.lat, p.lng], {
-        radius: p.id === selId ? 13 : 10,
+        radius: (p.id === selId ? 4 : 0) + ({ baja: 8, media: 10, alta: 13 }[p.gravedad] || 10),
         color: "white",
         weight: 3,
         fillColor: COLORES[p.estado] || COLORES.rojo,
@@ -184,6 +211,39 @@ export default function Home() {
   }, [puntos]);
 
   const confsDe = (id) => confs.filter((c) => c.punto_id === id);
+
+  function cercaDeMi() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => mapRef.current?.setView([pos.coords.latitude, pos.coords.longitude], 16),
+      () => setMsg({ tipo: "error", txt: "No se pudo obtener tu ubicación." })
+    );
+  }
+
+  const listaOrdenada = useMemo(() => {
+    const arr = [...visibles];
+    if (orden === "urgentes") {
+      return arr.filter((p) => p.estado !== "verde")
+        .sort((a, b) => urgencia(b, confsDe(b.id).length) - urgencia(a, confsDe(a.id).length));
+    }
+    return arr;
+  }, [visibles, orden, confs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const mio = useMemo(() => {
+    if (!user) return null;
+    const rep = puntos.filter((p) => p.reportado_por === user.id).length;
+    const ado = puntos.filter((p) => p.adoptado_por === user.id && p.estado === "amarillo").length;
+    const lim = puntos.filter((p) => p.adoptado_por === user.id && p.estado === "verde").length;
+    const con = confs.filter((c) => c.user_id === user.id).length;
+    const insignias = [
+      { ok: rep >= 1, ico: "📸", txt: "Primer reporte" },
+      { ok: con >= 1, ico: "👀", txt: "Vecino atento" },
+      { ok: ado + lim >= 1, ico: "🤝", txt: "Adoptante" },
+      { ok: lim >= 1, ico: "🌱", txt: "Héroe verde" },
+      { ok: rep + lim >= 5, ico: "🏅", txt: "Guardián de Manta" },
+    ];
+    return { rep, ado, lim, con, insignias };
+  }, [user, puntos, confs]);
 
   function pedirLogin() {
     setMsg({ tipo: "error", txt: "Inicia sesión o regístrate para continuar." });
@@ -261,6 +321,7 @@ export default function Home() {
             <span><i className="dot" style={{ background: COLORES.amarillo }} />Adoptado</span>
             <span><i className="dot" style={{ background: COLORES.verde }} />Limpio</span>
             <span>· Se actualiza en vivo ⚡</span>
+            <button className="filtro" onClick={cercaDeMi}>📍 Cerca de mí</button>
           </div>
         </section>
 
@@ -274,6 +335,8 @@ export default function Home() {
           {modo === "reportar" && user && (
             <Reportar
               user={user}
+              puntos={puntos}
+              onVerExistente={(id) => { setModo("ver"); setNuevaUbic(null); setSelId(id); }}
               ubic={nuevaUbic}
               setUbic={(u) => { setNuevaUbic(u); mapRef.current?.setView(u, 16); }}
               onCancel={() => { setModo("ver"); setNuevaUbic(null); }}
@@ -315,6 +378,22 @@ export default function Home() {
                 </div>
               </div>
 
+              {mio && (
+                <div className="panel">
+                  <h2>⭐ Tu impacto</h2>
+                  <div className="mini-stats">
+                    <div><b>{mio.rep}</b><small>reportados</small></div>
+                    <div><b>{mio.ado}</b><small>adoptados</small></div>
+                    <div><b>{mio.lim}</b><small>limpiados</small></div>
+                  </div>
+                  <div className="insignias">
+                    {mio.insignias.map((i) => (
+                      <span key={i.txt} className={`insignia ${i.ok ? "ok" : ""}`} title={i.txt}>{i.ico} {i.txt}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="panel">
                 <h2>🏆 Barrios más limpios</h2>
                 {ranking.length === 0 ? (
@@ -329,14 +408,21 @@ export default function Home() {
               </div>
 
               <div className="panel">
-                <h2>Últimos reportes</h2>
+                <div className="fila" style={{ justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <h2 style={{ margin: 0 }}>{orden === "urgentes" ? "🚨 Más urgentes" : "🕒 Últimos reportes"}</h2>
+                  <div className="toggle">
+                    <button className={orden === "recientes" ? "activo" : ""} onClick={() => setOrden("recientes")}>Recientes</button>
+                    <button className={orden === "urgentes" ? "activo" : ""} onClick={() => setOrden("urgentes")}>Urgentes</button>
+                  </div>
+                </div>
+                {orden === "urgentes" && <p className="muted" style={{ marginTop: 0 }}>Ordenados por gravedad, vecinos que lo confirmaron y días sin atender.</p>}
                 {puntos.length === 0 && <p className="muted">Todavía no hay reportes.</p>}
                 <ul className="lista">
-                  {visibles.slice(0, 8).map((p) => (
+                  {listaOrdenada.slice(0, 8).map((p) => (
                     <li key={p.id} onClick={() => setSelId(p.id)}>
                       <img src={p.foto_despues || p.foto_antes} alt="" />
                       <div style={{ flex: 1 }}>
-                        <div>{p.barrio || p.ciudad} <span className={`chip ${p.estado}`}>{ESTADO_TXT[p.estado]}</span></div>
+                        <div>{TIPO_ICO[p.tipo] || ""} {p.barrio || p.ciudad} <span className={`chip ${p.estado}`}>{ESTADO_TXT[p.estado]}</span></div>
                         <small>{p.descripcion?.slice(0, 50) || "Sin descripción"} · {hace(p.created_at)}</small>
                       </div>
                     </li>
@@ -412,12 +498,19 @@ function Login({ onOk }) {
 }
 
 // ---------- Reportar ----------
-function Reportar({ user, ubic, setUbic, onCancel, onOk }) {
+function Reportar({ user, puntos, onVerExistente, ubic, setUbic, onCancel, onOk }) {
   const [foto, setFoto] = useState(null);
   const [preview, setPreview] = useState(null);
   const [barrio, setBarrio] = useState("");
   const [desc, setDesc] = useState("");
   const [gravedad, setGravedad] = useState("media");
+  const [tipo, setTipo] = useState("mixto");
+  const cercano = ubic
+    ? puntos.filter((p) => p.estado !== "verde")
+        .map((p) => ({ p, d: distanciaM(ubic, [p.lat, p.lng]) }))
+        .filter((x) => x.d < 60)
+        .sort((a, b) => a.d - b.d)[0]
+    : null;
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
 
@@ -442,6 +535,7 @@ function Reportar({ user, ubic, setUbic, onCancel, onOk }) {
         barrio: barrio || null,
         descripcion: desc || null,
         gravedad,
+        tipo,
         lat: ubic[0],
         lng: ubic[1],
         foto_antes: url,
@@ -477,13 +571,31 @@ function Reportar({ user, ubic, setUbic, onCancel, onOk }) {
           {BARRIOS.map((b) => <option key={b}>{b}</option>)}
         </select>
       </label>
-      <label className="campo"><span>¿Qué tan grave es?</span>
-        <select value={gravedad} onChange={(e) => setGravedad(e.target.value)}>
-          <option value="baja">Baja · unas fundas</option>
-          <option value="media">Media · montón visible</option>
-          <option value="alta">Alta · botadero / malos olores</option>
-        </select>
-      </label>
+      {cercano && (
+        <div className="aviso-dup">
+          <b>⚠️ Ya hay un punto a {Math.round(cercano.d)} m</b> ({cercano.p.barrio || "Manta"}, {ESTADO_TXT[cercano.p.estado].toLowerCase()}).
+          ¿Es el mismo? Confírmalo en vez de duplicarlo.
+          <button className="btn sec" type="button" onClick={() => onVerExistente(cercano.p.id)}>Ver ese punto</button>
+        </div>
+      )}
+      <div className="campo"><span>¿Qué tipo de basura es?</span>
+        <div className="opciones">
+          {TIPOS.map((t) => (
+            <button type="button" key={t.id} className={`opcion ${tipo === t.id ? "activo" : ""}`} onClick={() => setTipo(t.id)}>
+              <span>{t.ico}</span>{t.txt}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="campo"><span>¿Qué tan grande es?</span>
+        <div className="opciones">
+          {GRAVEDADES.map((g) => (
+            <button type="button" key={g.id} className={`opcion ${gravedad === g.id ? "activo" : ""}`} onClick={() => setGravedad(g.id)}>
+              <span>{g.ico}</span>{g.txt}
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="campo"><span>Descripción (opcional)</span>
         <textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ej: esquina frente al parque, lleva 4 días" />
       </label>
@@ -548,7 +660,12 @@ function Detalle({ p, user, confs, pedirLogin, onClose, setMsg, onLimpio }) {
         <h2 style={{ margin: 0 }}>{p.barrio || p.ciudad}</h2>
         <span className={`chip ${p.estado}`}>{ESTADO_TXT[p.estado]}</span>
       </div>
-      <p className="muted">Reportado {hace(p.created_at)} · gravedad {p.gravedad || "media"}</p>
+      <p className="muted">
+        {TIPO_ICO[p.tipo] || "🗑️"} {TIPOS.find((t) => t.id === p.tipo)?.txt || "Mixto"} · gravedad {p.gravedad || "media"} · reportado {hace(p.created_at)}
+      </p>
+      {p.estado !== "verde" && diasDesde(p.created_at) >= 3 && (
+        <p className="urgente">⏰ Lleva {diasDesde(p.created_at)} días sin limpiarse</p>
+      )}
       {p.descripcion && <p>{p.descripcion}</p>}
 
       {p.foto_despues ? (
