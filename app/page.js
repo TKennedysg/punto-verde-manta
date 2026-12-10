@@ -6,6 +6,13 @@ import { supabase } from "../lib/supabase";
 const MANTA = [-0.9677, -80.7089];
 const COLORES = { rojo: "#dc2626", amarillo: "#eab308", verde: "#16a34a" };
 const ESTADO_TXT = { rojo: "Sin atender", amarillo: "Adoptado", verde: "Limpio" };
+const KG = { baja: 5, media: 20, alta: 50 }; // estimación por gravedad
+const FILTROS = [
+  { id: "todos", txt: "Todos" },
+  { id: "rojo", txt: "🔴 Sin atender" },
+  { id: "amarillo", txt: "🟡 Adoptados" },
+  { id: "verde", txt: "🟢 Limpios" },
+];
 const BARRIOS = [
   "Tarqui", "Los Esteros", "Manta Centro", "Barbasquillo", "Murciélago",
   "Jocay", "Altagracia", "San Mateo", "Santa Marianita", "Eloy Alfaro", "Otro",
@@ -38,6 +45,10 @@ export default function Home() {
   const [modo, setModo] = useState("ver"); // ver | reportar | login
   const [nuevaUbic, setNuevaUbic] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [filtro, setFiltro] = useState("todos");
+  const [toasts, setToasts] = useState([]);
+  const [fiesta, setFiesta] = useState(false);
+  const [verComo, setVerComo] = useState(true);
 
   const mapDiv = useRef(null);
   const mapRef = useRef(null);
@@ -70,7 +81,20 @@ export default function Home() {
     cargar();
     const canal = supabase
       .channel("punto-verde-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "puntos" }, cargar)
+      .on("postgres_changes", { event: "*", schema: "public", table: "puntos" }, (pl) => {
+        cargar();
+        const n = pl.new || {};
+        const lugar = n.barrio || n.ciudad || "Manta";
+        let txt = null;
+        if (pl.eventType === "INSERT") txt = `🔴 Nuevo punto reportado en ${lugar}`;
+        else if (pl.eventType === "UPDATE" && n.estado === "amarillo" && pl.old?.estado !== "amarillo") txt = `🤝 Alguien adoptó un punto en ${lugar}`;
+        else if (pl.eventType === "UPDATE" && n.estado === "verde") txt = `🌱 ¡Punto limpiado en ${lugar}!`;
+        if (txt) {
+          const id = Math.random();
+          setToasts((t) => [...t, { id, txt }]);
+          setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);
+        }
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "confirmaciones" }, cargar)
       .subscribe();
     return () => { supabase.removeChannel(canal); };
@@ -98,12 +122,22 @@ export default function Home() {
     return () => { cancel = true; };
   }, []);
 
+  const sel = puntos.find((p) => p.id === selId) || null;
+
+  // Enlace directo: ?p=<id>
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("p");
+    if (id && puntos.some((p) => p.id === id) && !selId) setSelId(id);
+  }, [puntos]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const visibles = filtro === "todos" ? puntos : puntos.filter((p) => p.estado === filtro);
+
   // Marcadores de puntos
   useEffect(() => {
     const L = LRef.current;
     if (!L || !capaRef.current) return;
     capaRef.current.clearLayers();
-    puntos.forEach((p) => {
+    visibles.forEach((p) => {
       const m = L.circleMarker([p.lat, p.lng], {
         radius: p.id === selId ? 13 : 10,
         color: "white",
@@ -115,7 +149,7 @@ export default function Home() {
       m.on("click", () => { setSelId(p.id); setModo("ver"); });
       m.addTo(capaRef.current);
     });
-  }, [puntos, selId, mapRef.current]);
+  }, [visibles, selId, mapRef.current]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Marcador temporal del nuevo reporte
   useEffect(() => {
@@ -127,8 +161,6 @@ export default function Home() {
     }
   }, [nuevaUbic, modo]);
 
-  const sel = puntos.find((p) => p.id === selId) || null;
-
   useEffect(() => {
     if (sel && mapRef.current) mapRef.current.panTo([sel.lat, sel.lng]);
   }, [selId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -138,6 +170,8 @@ export default function Home() {
     total: puntos.length,
     adoptados: puntos.filter((p) => p.estado === "amarillo").length,
     limpios: puntos.filter((p) => p.estado === "verde").length,
+    kg: puntos.filter((p) => p.estado === "verde").reduce((a, p) => a + (KG[p.gravedad] || 20), 0),
+    pct: puntos.length ? Math.round((puntos.filter((p) => p.estado === "verde").length / puntos.length) * 100) : 0,
   }), [puntos]);
 
   const ranking = useMemo(() => {
@@ -188,10 +222,34 @@ export default function Home() {
           <div className="stat"><b>{stats.adoptados}</b><small>adoptados</small></div>
           <div className="stat"><b>{stats.limpios}</b><small>limpiados 🌱</small></div>
         </div>
+        <div className="progreso">
+          <div className="progreso-txt">
+            <span>Manta está <b>{stats.pct}%</b> más limpia</span>
+            <span>≈ <b>{stats.kg} kg</b> de basura retirados*</span>
+          </div>
+          <div className="barra"><div style={{ width: `${stats.pct}%` }} /></div>
+        </div>
       </header>
 
       <div className="layout">
         <section className="mapa-wrap">
+          {verComo && (
+            <div className="como">
+              <button className="cerrar" onClick={() => setVerComo(false)} aria-label="Cerrar">×</button>
+              <div className="paso"><span>📸</span><b>1. Reporta</b><small>Foto y ubicación del punto con basura</small></div>
+              <div className="flecha">→</div>
+              <div className="paso"><span>🤝</span><b>2. Adopta</b><small>Un vecino se compromete a limpiarlo</small></div>
+              <div className="flecha">→</div>
+              <div className="paso"><span>🌱</span><b>3. Limpia</b><small>Sube el después y el punto se vuelve verde</small></div>
+            </div>
+          )}
+          <div className="filtros">
+            {FILTROS.map((f) => (
+              <button key={f.id} className={`filtro ${filtro === f.id ? "activo" : ""}`} onClick={() => setFiltro(f.id)}>
+                {f.txt} <small>{f.id === "todos" ? puntos.length : puntos.filter((p) => p.estado === f.id).length}</small>
+              </button>
+            ))}
+          </div>
           {modo === "reportar" && (
             <div className="aviso-mapa">
               {nuevaUbic ? "📍 Ubicación marcada" : "Toca el mapa o usa tu GPS para ubicar el punto"}
@@ -236,6 +294,7 @@ export default function Home() {
               pedirLogin={pedirLogin}
               onClose={() => setSelId(null)}
               setMsg={setMsg}
+              onLimpio={() => { setFiesta(true); setTimeout(() => setFiesta(false), 3500); }}
             />
           )}
 
@@ -273,7 +332,7 @@ export default function Home() {
                 <h2>Últimos reportes</h2>
                 {puntos.length === 0 && <p className="muted">Todavía no hay reportes.</p>}
                 <ul className="lista">
-                  {puntos.slice(0, 8).map((p) => (
+                  {visibles.slice(0, 8).map((p) => (
                     <li key={p.id} onClick={() => setSelId(p.id)}>
                       <img src={p.foto_despues || p.foto_antes} alt="" />
                       <div style={{ flex: 1 }}>
@@ -289,8 +348,24 @@ export default function Home() {
         </aside>
       </div>
 
+      <div className="toasts">
+        {toasts.map((t) => <div key={t.id} className="toast">{t.txt}</div>)}
+      </div>
+
+      {fiesta && (
+        <div className="fiesta" aria-hidden>
+          {Array.from({ length: 36 }).map((_, i) => (
+            <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.15}s` }}>
+              {["🌱", "🎉", "♻️", "💚"][i % 4]}
+            </span>
+          ))}
+          <div className="fiesta-txt">¡Punto limpio! 💚 Gracias por cuidar Manta</div>
+        </div>
+      )}
+
       <footer className="footer">
-        Nació en Manta, Ecuador 🇪🇨 · Hecho con Supabase (Auth, Database, Storage, Realtime) + Vercel
+        Nació en Manta, Ecuador · Hecho con Supabase (Auth, Database, Storage, Realtime) + Vercel
+        <br /><small>* Estimación según la gravedad de cada punto (baja 5 kg, media 20 kg, alta 50 kg).</small>
       </footer>
     </main>
   );
@@ -422,7 +497,7 @@ function Reportar({ user, ubic, setUbic, onCancel, onOk }) {
 }
 
 // ---------- Detalle ----------
-function Detalle({ p, user, confs, pedirLogin, onClose, setMsg }) {
+function Detalle({ p, user, confs, pedirLogin, onClose, setMsg, onLimpio }) {
   const [cargando, setCargando] = useState(false);
   const [fotoDespues, setFotoDespues] = useState(null);
   const yaConfirme = user && confs.some((c) => c.user_id === user.id);
@@ -459,6 +534,7 @@ function Detalle({ p, user, confs, pedirLogin, onClose, setMsg }) {
         .eq("id", p.id);
       if (error) throw error;
       setMsg({ tipo: "ok", txt: "🌱 ¡Punto limpio! Gracias por cuidar Manta." });
+      onLimpio?.();
     } catch (e) {
       setMsg({ tipo: "error", txt: e.message });
     } finally {
@@ -475,11 +551,19 @@ function Detalle({ p, user, confs, pedirLogin, onClose, setMsg }) {
       <p className="muted">Reportado {hace(p.created_at)} · gravedad {p.gravedad || "media"}</p>
       {p.descripcion && <p>{p.descripcion}</p>}
 
-      <div className="fotos">
-        <div className="foto"><img src={p.foto_antes} alt="Antes" /><em>Antes</em></div>
-        <div className="foto">
-          {p.foto_despues ? (<><img src={p.foto_despues} alt="Después" /><em>Después</em></>) : <span>Después<br />(pendiente)</span>}
+      {p.foto_despues ? (
+        <AntesDespues antes={p.foto_antes} despues={p.foto_despues} />
+      ) : (
+        <div className="fotos">
+          <div className="foto"><img src={p.foto_antes} alt="Antes" /><em>Antes</em></div>
+          <div className="foto"><span>Después<br />(pendiente)</span></div>
         </div>
+      )}
+
+      <div className="pasos-estado">
+        <span className="hecho">📸 Reportado</span>
+        <span className={p.estado !== "rojo" ? "hecho" : ""}>🤝 Adoptado</span>
+        <span className={p.estado === "verde" ? "hecho" : ""}>🌱 Limpio</span>
       </div>
 
       <p className="muted">👀 {confs.length} {confs.length === 1 ? "vecino lo confirmó" : "vecinos lo confirmaron"}</p>
@@ -510,7 +594,33 @@ function Detalle({ p, user, confs, pedirLogin, onClose, setMsg }) {
         </div>
       )}
 
-      <button className="btn sec" style={{ marginTop: 12 }} onClick={onClose}>← Volver</button>
+      <div className="fila" style={{ marginTop: 12 }}>
+        <button className="btn sec" onClick={onClose}>← Volver</button>
+        <a className="btn wa" target="_blank" rel="noreferrer"
+          href={`https://wa.me/?text=${encodeURIComponent(
+            (p.estado === "verde"
+              ? `🌱 ¡Este punto en ${p.barrio || "Manta"} ya está limpio gracias a un vecino! Mira el antes y después: `
+              : `🔴 Hay basura acumulada en ${p.barrio || "Manta"}. ¿Me ayudas a limpiarla? Adóptala aquí: `) +
+            `${typeof window !== "undefined" ? window.location.origin : ""}/?p=${p.id}`
+          )}`}>
+          Compartir por WhatsApp
+        </a>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Comparador antes / después ----------
+function AntesDespues({ antes, despues }) {
+  const [pos, setPos] = useState(50);
+  return (
+    <div className="compara">
+      <img src={despues} alt="Después" />
+      <img src={antes} alt="Antes" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }} />
+      <div className="compara-linea" style={{ left: `${pos}%` }} />
+      <em className="et-antes">Antes</em>
+      <em className="et-despues">Después</em>
+      <input type="range" min="0" max="100" value={pos} onChange={(e) => setPos(Number(e.target.value))} aria-label="Comparar antes y después" />
     </div>
   );
 }
