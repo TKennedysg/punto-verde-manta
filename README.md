@@ -8,7 +8,8 @@ Nació en Manta, Ecuador (más de 90 puntos críticos de basura), pero cualquier
 1. **Reporta**: foto + ubicación (GPS o tocando el mapa) + barrio + gravedad.
 2. **Confirma**: los vecinos tocan "Yo también lo vi" para priorizar.
 3. **Adopta**: un voluntario se compromete a limpiarlo (amarillo).
-4. **Limpia**: sube la foto del después y el punto se vuelve verde. Ranking de barrios más limpios.
+4. **Minga**: si es mucho para una persona, se convoca una minga (jornada comunitaria) con fecha y hora, y los vecinos se apuntan.
+5. **Limpia**: sube la foto del después y el punto se vuelve verde. Ranking de barrios más limpios.
 
 ## Supabase
 - **Auth**: registro e inicio de sesión con correo.
@@ -18,6 +19,7 @@ Nació en Manta, Ecuador (más de 90 puntos críticos de basura), pero cualquier
 
 ## Código del backend
 - `supabase/migrations/0001_punto_verde.sql`: tablas, políticas RLS, Realtime y bucket de fotos.
+- `supabase/migrations/0002_mingas.sql`: mingas y asistentes con RLS y Realtime.
 - `supabase/seed.sql`: puntos de ejemplo para la demo (fotos ilustrativas marcadas "Foto de ejemplo").
 
 ## Stack

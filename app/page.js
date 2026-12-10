@@ -67,6 +67,8 @@ export default function Home() {
   const [session, setSession] = useState(null);
   const [puntos, setPuntos] = useState([]);
   const [confs, setConfs] = useState([]);
+  const [mingas, setMingas] = useState([]);
+  const [asist, setAsist] = useState([]);
   const [selId, setSelId] = useState(null);
   const [modo, setModo] = useState("ver"); // ver | reportar | login
   const [nuevaUbic, setNuevaUbic] = useState(null);
@@ -96,12 +98,16 @@ export default function Home() {
 
   // ---------- Datos + Realtime ----------
   const cargar = useCallback(async () => {
-    const [{ data: p }, { data: c }] = await Promise.all([
+    const [{ data: p }, { data: c }, { data: m }, { data: a }] = await Promise.all([
       supabase.from("puntos").select("*").order("created_at", { ascending: false }),
       supabase.from("confirmaciones").select("punto_id,user_id"),
+      supabase.from("mingas").select("*").order("fecha", { ascending: true }),
+      supabase.from("minga_asistentes").select("minga_id,user_id"),
     ]);
     if (p) setPuntos(p);
     if (c) setConfs(c);
+    if (m) setMingas(m);
+    if (a) setAsist(a);
   }, []);
 
   useEffect(() => {
@@ -123,6 +129,15 @@ export default function Home() {
         }
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "confirmaciones" }, cargar)
+      .on("postgres_changes", { event: "*", schema: "public", table: "mingas" }, (pl) => {
+        cargar();
+        if (pl.eventType === "INSERT") {
+          const id = Math.random();
+          setToasts((t) => [...t, { id, txt: "🧹 ¡Nueva minga convocada! Revisa las próximas mingas" }]);
+          setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);
+        }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "minga_asistentes" }, cargar)
       .subscribe();
     return () => { supabase.removeChannel(canal); };
   }, [cargar]);
@@ -323,6 +338,8 @@ export default function Home() {
             <span>· Se actualiza en vivo ⚡</span>
             <button className="filtro" onClick={cercaDeMi}>📍 Cerca de mí</button>
           </div>
+
+          <Carrusel />
         </section>
 
         <aside>
@@ -358,6 +375,8 @@ export default function Home() {
               onClose={() => setSelId(null)}
               setMsg={setMsg}
               onLimpio={() => { setFiesta(true); setTimeout(() => setFiesta(false), 3500); }}
+              minga={mingas.filter((m) => m.punto_id === sel.id && new Date(m.fecha) > new Date(Date.now() - 3 * 3600000))[0] || null}
+              asist={asist}
             />
           )}
 
@@ -376,6 +395,32 @@ export default function Home() {
                   <p className="muted">Abre Punto Verde desde tu celular y marca un punto de tu barrio.</p>
                   <small className="muted">punto-verde-manta.vercel.app</small>
                 </div>
+              </div>
+
+              <div className="panel">
+                <h2>🧹 Próximas mingas</h2>
+                {mingas.filter((m) => new Date(m.fecha) > new Date(Date.now() - 3 * 3600000)).length === 0 ? (
+                  <p className="muted">Aún no hay mingas. Abre un punto rojo y convoca a tus vecinos a limpiarlo juntos.</p>
+                ) : (
+                  <ul className="lista">
+                    {mingas.filter((m) => new Date(m.fecha) > new Date(Date.now() - 3 * 3600000)).slice(0, 5).map((m) => {
+                      const p = puntos.find((x) => x.id === m.punto_id);
+                      const n = asist.filter((a) => a.minga_id === m.id).length;
+                      return (
+                        <li key={m.id} onClick={() => setSelId(m.punto_id)}>
+                          <div className="fecha-chip">
+                            <b>{new Date(m.fecha).toLocaleDateString("es-EC", { day: "2-digit" })}</b>
+                            <small>{new Date(m.fecha).toLocaleDateString("es-EC", { month: "short" })}</small>
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <div>{p?.barrio || "Manta"} · {new Date(m.fecha).toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" })}</div>
+                            <small>🙋 {n} {n === 1 ? "vecino va" : "vecinos van"}{m.nota ? ` · ${m.nota}` : ""}</small>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
 
               {mio && (
@@ -609,7 +654,7 @@ function Reportar({ user, puntos, onVerExistente, ubic, setUbic, onCancel, onOk 
 }
 
 // ---------- Detalle ----------
-function Detalle({ p, user, confs, pedirLogin, onClose, setMsg, onLimpio }) {
+function Detalle({ p, user, confs, pedirLogin, onClose, setMsg, onLimpio, minga, asist }) {
   const [cargando, setCargando] = useState(false);
   const [fotoDespues, setFotoDespues] = useState(null);
   const yaConfirme = user && confs.some((c) => c.user_id === user.id);
@@ -711,6 +756,10 @@ function Detalle({ p, user, confs, pedirLogin, onClose, setMsg, onLimpio }) {
         </div>
       )}
 
+      {p.estado !== "verde" && (
+        <Minga p={p} user={user} minga={minga} asist={asist} pedirLogin={pedirLogin} setMsg={setMsg} />
+      )}
+
       <div className="fila" style={{ marginTop: 12 }}>
         <button className="btn sec" onClick={onClose}>← Volver</button>
         <a className="btn wa" target="_blank" rel="noreferrer"
@@ -738,6 +787,142 @@ function AntesDespues({ antes, despues }) {
       <em className="et-antes">Antes</em>
       <em className="et-despues">Después</em>
       <input type="range" min="0" max="100" value={pos} onChange={(e) => setPos(Number(e.target.value))} aria-label="Comparar antes y después" />
+    </div>
+  );
+}
+
+// ---------- Carrusel: qué busca Punto Verde ----------
+const SLIDES = [
+  {
+    img: "/demo/antes1.svg", tag: "El problema",
+    titulo: "Más de 90 puntos críticos de basura en Manta",
+    texto: "El Municipio reconoce más de 90 puntos de acumulación. Cuando la recolección falla, la basura se queda días en la calle y atrae más basura.",
+  },
+  {
+    img: "/demo/antes3.svg", tag: "La idea",
+    titulo: "No es una app de quejas: es una app para limpiar",
+    texto: "Las apps de reportes avisan al municipio y esperan. Punto Verde conecta al vecino que ve la basura con el vecino que puede limpiarla hoy.",
+  },
+  {
+    img: "/demo/despues5.svg", tag: "Cómo funciona",
+    titulo: "Reporta · Adopta · Limpia",
+    texto: "Una foto y la ubicación bastan. Alguien adopta el punto, sube la foto del después y el mapa se pinta de verde en vivo para todos.",
+  },
+  {
+    img: "/demo/despues6.svg", tag: "Comunidad",
+    titulo: "Los barrios compiten por estar más limpios",
+    texto: "Mingas entre vecinos, ranking de barrios, insignias para voluntarios y una lista de puntos urgentes para que el esfuerzo vaya donde más se necesita.",
+  },
+  {
+    img: "/demo/antes5.svg", tag: "Impacto",
+    titulo: "Nació en Manta, sirve para cualquier ciudad",
+    texto: "Escuelas, universidades, negocios y municipios pueden usar el mismo mapa para organizar jornadas de limpieza y medir resultados.",
+  },
+];
+
+function Carrusel() {
+  const [i, setI] = useState(0);
+  const [pausa, setPausa] = useState(false);
+  useEffect(() => {
+    if (pausa) return;
+    const t = setInterval(() => setI((x) => (x + 1) % SLIDES.length), 5000);
+    return () => clearInterval(t);
+  }, [pausa]);
+  const s = SLIDES[i];
+  return (
+    <div className="carrusel" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
+      <div className="carrusel-img" key={i}>
+        <img src={s.img} alt="" />
+        <span className="carrusel-tag">{s.tag}</span>
+      </div>
+      <div className="carrusel-txt" key={`t${i}`}>
+        <small>¿Qué busca Punto Verde? · {i + 1}/{SLIDES.length}</small>
+        <h3>{s.titulo}</h3>
+        <p>{s.texto}</p>
+        <div className="carrusel-nav">
+          <button onClick={() => setI((i - 1 + SLIDES.length) % SLIDES.length)} aria-label="Anterior">‹</button>
+          <div className="puntos">
+            {SLIDES.map((_, k) => (
+              <button key={k} className={k === i ? "activo" : ""} onClick={() => setI(k)} aria-label={`Ir a ${k + 1}`} />
+            ))}
+          </div>
+          <button onClick={() => setI((i + 1) % SLIDES.length)} aria-label="Siguiente">›</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Minga: jornada comunitaria de limpieza ----------
+function Minga({ p, user, minga, asist, pedirLogin, setMsg }) {
+  const [abierto, setAbierto] = useState(false);
+  const [fecha, setFecha] = useState("");
+  const [nota, setNota] = useState("");
+  const [cargando, setCargando] = useState(false);
+  const n = minga ? asist.filter((a) => a.minga_id === minga.id).length : 0;
+  const voy = minga && user && asist.some((a) => a.minga_id === minga.id && a.user_id === user.id);
+
+  async function crear() {
+    if (!user) return pedirLogin();
+    if (!fecha) return setMsg({ tipo: "error", txt: "Elige fecha y hora para la minga." });
+    setCargando(true);
+    const { data, error } = await supabase.from("mingas")
+      .insert({ punto_id: p.id, fecha: new Date(fecha).toISOString(), nota: nota || null, creado_por: user.id })
+      .select().single();
+    if (!error && data) await supabase.from("minga_asistentes").insert({ minga_id: data.id, user_id: user.id });
+    setCargando(false);
+    if (error) setMsg({ tipo: "error", txt: error.message });
+    else { setAbierto(false); setMsg({ tipo: "ok", txt: "🧹 ¡Minga convocada! Compártela por WhatsApp para sumar vecinos." }); }
+  }
+
+  async function apuntarme() {
+    if (!user) return pedirLogin();
+    setCargando(true);
+    const { error } = voy
+      ? await supabase.from("minga_asistentes").delete().eq("minga_id", minga.id).eq("user_id", user.id)
+      : await supabase.from("minga_asistentes").insert({ minga_id: minga.id, user_id: user.id });
+    setCargando(false);
+    if (error) setMsg({ tipo: "error", txt: error.message });
+  }
+
+  if (minga) {
+    const f = new Date(minga.fecha);
+    return (
+      <div className="minga">
+        <b>🧹 Minga convocada</b>
+        <p>{f.toLocaleDateString("es-EC", { weekday: "long", day: "numeric", month: "long" })} · {f.toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" })}</p>
+        {minga.nota && <p className="muted">{minga.nota}</p>}
+        <p>🙋 <b>{n}</b> {n === 1 ? "vecino confirmado" : "vecinos confirmados"}</p>
+        <button className={`btn ${voy ? "sec" : ""}`} disabled={cargando} onClick={apuntarme}>
+          {voy ? "✓ Voy a ir (cancelar)" : "🙋 Me apunto"}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="minga">
+      {!abierto ? (
+        <>
+          <b>¿Es mucho para una sola persona?</b>
+          <p className="muted">Convoca una minga y limpien el punto entre vecinos.</p>
+          <button className="btn sec" onClick={() => (user ? setAbierto(true) : pedirLogin())}>🧹 Organizar minga</button>
+        </>
+      ) : (
+        <>
+          <b>🧹 Organizar minga</b>
+          <label className="campo"><span>Fecha y hora</span>
+            <input type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          </label>
+          <label className="campo"><span>Nota (opcional)</span>
+            <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej: traigan guantes y fundas" />
+          </label>
+          <div className="fila">
+            <button className="btn" disabled={cargando} onClick={crear}>Convocar</button>
+            <button className="btn sec" onClick={() => setAbierto(false)}>Cancelar</button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -154,3 +154,28 @@ button, input, textarea, select { font: inherit; }
 .toggle button { border: 0; background: none; padding: 5px 10px; border-radius: 999px; cursor: pointer; font-size: .8rem; }
 .toggle button.activo { background: white; box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 700; }
 .leyenda .filtro { padding: 4px 10px; }
+
+/* ---- Carrusel ---- */
+.carrusel { display: grid; grid-template-columns: 220px 1fr; gap: 16px; background: white; border: 1px solid var(--borde); border-radius: 16px; padding: 14px; margin-top: 16px; overflow: hidden; }
+@media (max-width: 600px) { .carrusel { grid-template-columns: 1fr; } }
+.carrusel-img { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 1; animation: aparece .5s ease; }
+.carrusel-img img { width: 100%; height: 100%; object-fit: cover; }
+.carrusel-tag { position: absolute; left: 8px; bottom: 8px; background: var(--verde); color: white; font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.carrusel-txt { display: flex; flex-direction: column; animation: aparece .5s ease; }
+.carrusel-txt small { color: var(--verde); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; }
+.carrusel-txt h3 { margin: 6px 0; font-size: 1.25rem; }
+.carrusel-txt p { color: #374151; margin: 0 0 12px; line-height: 1.45; }
+.carrusel-nav { margin-top: auto; display: flex; align-items: center; gap: 10px; }
+.carrusel-nav > button { border: 1px solid var(--borde); background: white; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; line-height: 1; }
+.carrusel-nav .puntos { display: flex; gap: 6px; }
+.carrusel-nav .puntos button { width: 9px; height: 9px; border-radius: 50%; border: 0; background: #d1d5db; cursor: pointer; padding: 0; }
+.carrusel-nav .puntos button.activo { background: var(--verde); width: 22px; border-radius: 999px; }
+@keyframes aparece { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+
+/* ---- Mingas ---- */
+.minga { margin-top: 12px; padding: 12px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+.minga p { margin: 4px 0 8px; }
+.minga .muted { color: #475569; }
+.fecha-chip { width: 44px; height: 44px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.fecha-chip b { font-size: 1.05rem; }
+.fecha-chip small { font-size: .65rem; text-transform: uppercase; color: #1e3a8a; }
