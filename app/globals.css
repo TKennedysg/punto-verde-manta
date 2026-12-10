@@ -289,3 +289,6 @@ body {
 .leaflet-tooltip { font-family: inherit; border-radius: 8px; }
 .toast { border-radius: 14px; backdrop-filter: blur(8px); background: rgba(17,24,39,.92); }
 .footer { padding: 28px 20px 36px; }
+
+.anon { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #d1d5db; }
+.anon p { font-size: .88rem; color: #374151; margin: 0 0 8px; }

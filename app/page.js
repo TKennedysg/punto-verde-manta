@@ -283,7 +283,7 @@ export default function Home() {
           <div className="user">
             {user ? (
               <>
-                <span>{user.email}</span>
+                <span>{user.is_anonymous ? "🕶️ Anónimo" : user.email}</span>
                 <button className="btn link" onClick={() => supabase.auth.signOut()}>Salir</button>
               </>
             ) : (
@@ -531,6 +531,15 @@ function Login({ onOk }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
 
+  async function anonimo() {
+    setError(null);
+    setCargando(true);
+    const { error } = await supabase.auth.signInAnonymously();
+    setCargando(false);
+    if (error) return setError("El modo anónimo no está disponible ahora. Crea una cuenta con tu correo.");
+    onOk();
+  }
+
   async function enviar(tipo) {
     setError(null);
     setCargando(true);
@@ -559,6 +568,10 @@ function Login({ onOk }) {
       <div className="fila">
         <button className="btn" disabled={cargando || !email || pass.length < 6} onClick={() => enviar("login")}>Entrar</button>
         <button className="btn sec" disabled={cargando || !email || pass.length < 6} onClick={() => enviar("registro")}>Crear cuenta</button>
+      </div>
+      <div className="anon">
+        <p><b>🕶️ ¿Prefieres no dar tu nombre?</b> Reporta de forma anónima: nadie verá quién lo reportó.</p>
+        <button className="btn sec" disabled={cargando} onClick={anonimo}>Reportar de forma anónima</button>
       </div>
     </div>
   );
